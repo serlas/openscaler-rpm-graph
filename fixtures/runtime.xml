@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns="http://linux.duke.edu/metadata/common"
+          xmlns:rpm="http://linux.duke.edu/metadata/rpm" packages="4">
+  <!-- Minimal synthetic records: names and requirements, not installable RPMs. -->
+  <package type="rpm">
+    <name>demo-app</name>
+    <format><rpm:requires>
+      <rpm:entry name="demo-lib" flags="GE" ver="1"/>
+      <rpm:entry name="pkgconfig(zlib)"/>
+    </rpm:requires></format>
+  </package>
+  <package type="rpm">
+    <name>demo-lib</name>
+    <format><rpm:requires><rpm:entry name="demo-base"/></rpm:requires></format>
+  </package>
+  <package type="rpm">
+    <name>demo-base</name>
+    <format><rpm:requires><rpm:entry name="demo-leaf"/></rpm:requires></format>
+  </package>
+  <package type="rpm"><name>demo-leaf</name><format/></package>
+</metadata>

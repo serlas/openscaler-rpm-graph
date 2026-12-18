@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns="http://linux.duke.edu/metadata/common"
+          xmlns:rpm="http://linux.duke.edu/metadata/rpm" packages="2">
+  <!-- Same package name, different dependencies in the source metadata. -->
+  <package type="rpm">
+    <name>demo-app</name>
+    <format><rpm:requires><rpm:entry name="demo-compiler"/></rpm:requires></format>
+  </package>
+  <package type="rpm"><name>demo-compiler</name><format/></package>
+</metadata>
