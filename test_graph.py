@@ -82,8 +82,47 @@ class RouteTests(unittest.TestCase):
         self.assertIn('"demo-compiler";',
                       self.client.get("/visual/build/demo-compiler").get_json()["dot"])
 
-    def test_unknown_type_or_package_returns_json_404_on_both_routes(self):
-        for route in ("graph", "visual"):
+    def test_reverse_impact_reports_direct_and_transitive_consumers(self):
+        res = self.client.get("/impact/runtime/demo-leaf")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json(), {
+            "package": "demo-leaf", "dependents": [
+                {"package": "demo-base", "distance": 1},
+                {"package": "demo-lib", "distance": 2},
+                {"package": "demo-app", "distance": 3},
+            ],
+        })
+
+    def test_reverse_impact_understands_capabilities_roots_and_build_graph(self):
+        for path, parents in (("runtime/pkgconfig(zlib)", ["demo-app"]),
+                              ("build/demo-compiler", ["demo-app"]), ("runtime/demo-app", [])):
+            with self.subTest(path=path):
+                res = self.client.get("/impact/" + path)
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(res.get_json()["dependents"],
+                                 [{"package": name, "distance": 1} for name in parents])
+        self.assertEqual(self.client.get("/impact/build/demo-leaf").status_code, 404)
+
+    def test_reverse_impact_cycles_and_diamond_have_unique_shortest_distances(self):
+        xml = """<metadata xmlns="http://linux.duke.edu/metadata/common">
+        <package><name>root</name><requires><reqname>left</reqname><reqname>right</reqname></requires></package>
+        <package><name>right</name><requires><reqname>target</reqname></requires></package>
+        <package><name>left</name><requires><reqname>target</reqname></requires></package>
+        <package><name>target</name><requires><reqname>root</reqname><reqname>target</reqname></requires></package>
+        </metadata>"""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "cycle.xml"
+            source.write_text(xml)
+            res = create_app(runtime=source).test_client().get("/impact/runtime/target")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json()["dependents"], [
+            {"package": "left", "distance": 1},
+            {"package": "right", "distance": 1},
+            {"package": "root", "distance": 2},
+        ])
+
+    def test_unknown_type_or_package_returns_json_404_on_all_routes(self):
+        for route in ("graph", "visual", "impact"):
             for name, error in (("bad/demo-app", "Unknown graph type"),
                                 ("build/missing", "Package not found")):
                 with self.subTest(route=route, name=name):

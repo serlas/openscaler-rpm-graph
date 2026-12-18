@@ -92,6 +92,20 @@ def create_app(runtime=FIXTURES / "runtime.xml", build=FIXTURES / "build.xml"):
             return error
         return jsonify(package=pkg, dependencies=sorted(nx.descendants(graph, pkg)))
 
+    @app.get("/impact/<graph_type>/<pkg>")
+    def get_impact(graph_type, pkg):
+        """Show recorded consumers, nearest first, without copying the graph."""
+        graph, error = lookup(graph_type, pkg)
+        if error is not None:
+            return error
+        distances = nx.single_target_shortest_path_length(graph, pkg)
+        dependents = [
+            {"package": name, "distance": distance}
+            for name, distance in sorted(distances.items(), key=lambda item: (item[1], item[0]))
+            if distance > 0
+        ]
+        return jsonify(package=pkg, dependents=dependents)
+
     @app.get("/visual/<graph_type>/<pkg>")
     def get_dot(graph_type, pkg):
         graph, error = lookup(graph_type, pkg)
